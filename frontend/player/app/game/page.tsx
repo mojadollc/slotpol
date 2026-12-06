@@ -184,23 +184,44 @@ function GameContent() {
             <div style={{ width: '100%' }}>
               <ReelDisplay grid={screen} />
               {result?.wins && result.wins.length > 0 && (
-                <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-                  {result.wins.map((w, i) => (
-                    <div key={i} style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      background: 'rgba(245,197,24,0.08)',
-                      border: '1px solid rgba(245,197,24,0.2)',
-                      borderRadius: '0.625rem',
-                      padding: '0.5rem 0.875rem',
-                      fontSize: '0.8rem',
-                    }}>
-                      <span style={{ color: 'rgba(255,255,255,0.5)' }}>
-                        {w.li ? `Line ${w.li}` : 'Win'}
-                        {w.mp && w.mp > 1 ? ` ×${w.mp}` : ''}
-                      </span>
-                      <span style={{ color: '#fbbf24', fontWeight: 700 }}>+{(w.pay * w.mp).toFixed(2)}</span>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <div style={{
+                    background: 'linear-gradient(135deg, rgba(245,197,24,0.12), rgba(251,146,60,0.08))',
+                    border: '1px solid rgba(245,197,24,0.3)',
+                    borderRadius: '0.875rem',
+                    padding: '0.75rem 1rem',
+                    display: 'flex', flexDirection: 'column', gap: '0.5rem',
+                  }}>
+                    <div style={{ fontSize: '0.7rem', color: '#fbbf24', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.25rem' }}>
+                      🎉 You Won!
                     </div>
-                  ))}
+                    {result.wins.map((w, i) => {
+                      const emoji = SYMBOL_EMOJIS[(( w.sym ?? 1) - 1 + SYMBOL_EMOJIS.length) % SYMBOL_EMOJIS.length]
+                      const amount = (w.pay * w.mp).toFixed(2)
+                      const count = w.num ?? 3
+                      const isBonus = (w.fs ?? 0) > 0
+                      return (
+                        <div key={i} style={{
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                          fontSize: '0.85rem',
+                        }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <span style={{ fontSize: '1.1rem' }}>{emoji}</span>
+                            <span style={{ color: 'rgba(255,255,255,0.7)' }}>
+                              {count}× match
+                              {w.mp > 1 && <span style={{ color: '#a78bfa', marginLeft: '0.3rem' }}>×{w.mp} bonus</span>}
+                              {isBonus && <span style={{ color: '#4ade80', marginLeft: '0.3rem' }}>+{w.fs} free spins</span>}
+                            </span>
+                          </span>
+                          <span style={{ color: '#fbbf24', fontWeight: 700 }}>+{amount}</span>
+                        </div>
+                      )
+                    })}
+                    <div style={{ borderTop: '1px solid rgba(245,197,24,0.2)', paddingTop: '0.5rem', display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>Total</span>
+                      <span style={{ color: '#fbbf24', fontWeight: 800, fontSize: '1rem' }}>+{currentGain.toFixed(2)}</span>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -245,7 +266,12 @@ function GameContent() {
         <div style={{ ...cardStyle, padding: '1rem' }}>
           {/* Bet selector */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', minWidth: 28 }}>Bet</span>
+            <div>
+              <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.75rem' }}>Bet per line</span>
+              <div style={{ color: '#fbbf24', fontSize: '0.7rem', fontWeight: 600 }}>
+                Total: {(bet * (result?.game?.sel ?? 1)).toFixed(2)} per spin
+              </div>
+            </div>
             <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
               {[0.1, 0.5, 1, 2, 5, 10, 25, 50].map(b => (
                 <button
