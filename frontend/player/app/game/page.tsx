@@ -9,7 +9,7 @@ import { ArrowLeft, Zap, TrendingUp, DollarSign, RotateCcw } from 'lucide-react'
 interface Win { pay: number; mp: number; sym?: number; num?: number; li?: number; fs?: number }
 interface SpinResult {
   slid: number
-  game: { reels?: number[][]; screen?: number[][]; gain?: number; fsr?: number; fsn?: number }
+  game: { grid: number[][]; gain?: number; fsr?: number; fsn?: number; sel?: number; bet?: number }
   wins: Win[]
   wallet: number
   jpfund?: number
@@ -17,8 +17,10 @@ interface SpinResult {
 
 const SYMBOL_EMOJIS = ['🍒', '🍋', '🍊', '🍇', '⭐', '💎', '7️⃣', '🔔', '🃏', '👑', '🌟', '🎯', '🔥', '💰', '🏆']
 
-function ReelDisplay({ screen }: { screen: number[][] }) {
-  const cols = screen.length || 5
+// grid[x][y] — x=col, y=row. Transpose to render row by row.
+function ReelDisplay({ grid }: { grid: number[][] }) {
+  const cols = grid.length
+  const rows = grid[0]?.length ?? 3
   return (
     <div style={{
       display: 'grid',
@@ -29,21 +31,25 @@ function ReelDisplay({ screen }: { screen: number[][] }) {
       borderRadius: '0.875rem',
       border: '1px solid rgba(124,58,237,0.22)',
     }}>
-      {screen.map((col, ci) =>
-        col.map((sym, ri) => (
-          <div
-            key={`${ci}-${ri}`}
-            className="reel-cell"
-            style={{
-              borderRadius: '0.5rem',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 'clamp(1.25rem, 3vw, 2rem)',
-              aspectRatio: '1',
-            }}
-          >
-            {SYMBOL_EMOJIS[sym % SYMBOL_EMOJIS.length]}
-          </div>
-        ))
+      {Array.from({ length: rows }, (_, ri) =>
+        Array.from({ length: cols }, (_, ci) => {
+          const sym = grid[ci]?.[ri] ?? 0
+          return (
+            <div
+              key={`${ci}-${ri}`}
+              style={{
+                borderRadius: '0.5rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 'clamp(1.5rem, 4vw, 2.5rem)',
+                aspectRatio: '1',
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(124,58,237,0.15)',
+              }}
+            >
+              {SYMBOL_EMOJIS[(sym - 1 + SYMBOL_EMOJIS.length) % SYMBOL_EMOJIS.length]}
+            </div>
+          )
+        })
       )}
     </div>
   )
@@ -106,7 +112,7 @@ function GameContent() {
     } catch {}
   }
 
-  const screen = result?.game?.reels || result?.game?.screen
+  const screen = result?.game?.grid
   const currentGain = result?.game?.gain ?? 0
   const hasWin = currentGain > 0
 
@@ -176,7 +182,7 @@ function GameContent() {
             }} />
           ) : screen ? (
             <div style={{ width: '100%' }}>
-              <ReelDisplay screen={screen} />
+              <ReelDisplay grid={screen} />
               {result?.wins && result.wins.length > 0 && (
                 <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
                   {result.wins.map((w, i) => (
