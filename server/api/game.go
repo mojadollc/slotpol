@@ -48,6 +48,9 @@ func ApiGameList(c *gin.Context) {
 	var f game.Filter
 	var flist []game.Filter
 	for _, inc := range include {
+		if len(inc) == 0 {
+			continue
+		}
 		var keys = strings.Split(inc, "&")
 		flist = nil
 		for _, key := range keys {
@@ -60,6 +63,9 @@ func ApiGameList(c *gin.Context) {
 		finclist = append(finclist, flist)
 	}
 	for _, exc := range exclude {
+		if len(exc) == 0 {
+			continue
+		}
 		var keys = strings.Split(exc, "&")
 		flist = nil
 		for _, key := range keys {

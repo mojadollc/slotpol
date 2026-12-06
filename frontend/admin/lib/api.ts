@@ -67,4 +67,4 @@ export const clubRename = (cid: number, name: string) =>
   api.post('/club/rename', { cid, name })
 
 // Games
-export const getGameList = () => api.get('/game/list')
+export const getGameList = () => api.get('/game/list', { params: { inc: 'all' } })

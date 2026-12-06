@@ -44,7 +44,7 @@ export const signup = (email: string, secret: string, name: string) =>
   api.post('/signup', { email, secret, name })
 export const signout = () => api.post('/signout')
 
-export const getGameList = () => api.get('/game/list')
+export const getGameList = () => api.get('/game/list', { params: { inc: 'all' } })
 export const newGame = (cid: number, uid: number, alias: string) =>
   api.post('/game/new', { cid, uid, alias })
 
