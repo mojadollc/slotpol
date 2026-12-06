@@ -26,13 +26,17 @@ const cardBase = {
 export default function Dashboard() {
   const { admin } = useAdminStore()
   const router = useRouter()
+  const [mounted, setMounted] = useState(false)
   const [serv, setServ] = useState<ServInfo | null>(null)
   const [mem, setMem] = useState<MemInfo | null>(null)
   const [disk, setDisk] = useState<DiskInfo | null>(null)
   const [gameCount, setGameCount] = useState(0)
   const [clubCount, setClubCount] = useState(0)
 
+  useEffect(() => { setMounted(true) }, [])
+
   useEffect(() => {
+    if (!mounted) return
     if (!admin) { router.replace('/login'); return }
     Promise.all([
       getServInfo().then(r => setServ(r.data)),
@@ -41,7 +45,7 @@ export default function Dashboard() {
       getGameList().then(r => setGameCount(r.data.list?.length || 0)),
       getClubs().then(r => setClubCount(r.data.list?.length || 0)),
     ]).catch(() => {})
-  }, [admin, router])
+  }, [mounted, admin, router])
 
   const diskPct = disk ? Math.round(disk.usage * 100) : 0
   const memPct = mem && mem.heapsys ? Math.round((mem.heapalloc / mem.heapsys) * 100) : 0

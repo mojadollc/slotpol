@@ -26,6 +26,7 @@ const DEFAULT_BADGE = { bg: 'rgba(99,102,241,0.12)', color: '#818cf8', border: '
 export default function GamesPage() {
   const { admin } = useAdminStore()
   const router = useRouter()
+  const [mounted, setMounted] = useState(false)
   const [games, setGames] = useState<GameInfo[]>([])
   const [filtered, setFiltered] = useState<GameInfo[]>([])
   const [search, setSearch] = useState('')
@@ -33,7 +34,10 @@ export default function GamesPage() {
   const [providers, setProviders] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
+  useEffect(() => { setMounted(true) }, [])
+
   useEffect(() => {
+    if (!mounted) return
     if (!admin) { router.replace('/login'); return }
     getGameList().then(r => {
       const list: GameInfo[] = r.data.list || []
@@ -42,7 +46,7 @@ export default function GamesPage() {
       setProviders(['All', ...Array.from(new Set(list.map(g => g.prov))).sort()])
       setLoading(false)
     })
-  }, [admin, router])
+  }, [mounted, admin, router])
 
   useEffect(() => {
     let list = games

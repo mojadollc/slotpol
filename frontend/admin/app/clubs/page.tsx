@@ -19,6 +19,7 @@ const cardBase = {
 export default function ClubsPage() {
   const { admin } = useAdminStore()
   const router = useRouter()
+  const [mounted, setMounted] = useState(false)
   const [clubs, setClubs] = useState<Club[]>([])
   const [selected, setSelected] = useState<ClubData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -30,10 +31,13 @@ export default function ClubsPage() {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
 
+  useEffect(() => { setMounted(true) }, [])
+
   useEffect(() => {
+    if (!mounted) return
     if (!admin) { router.replace('/login'); return }
     getClubs().then(r => { setClubs(r.data.list || []); setLoading(false) })
-  }, [admin, router])
+  }, [mounted, admin, router])
 
   const selectClub = async (cid: number) => {
     try { const { data } = await getClubInfo(cid); setSelected(data) } catch {}

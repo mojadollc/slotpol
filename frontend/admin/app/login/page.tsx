@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAdminStore } from '@/store/auth'
 import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
@@ -10,8 +10,16 @@ export default function AdminLogin() {
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login } = useAdminStore()
+  const [mounted, setMounted] = useState(false)
+  const { login, admin } = useAdminStore()
   const router = useRouter()
+
+  useEffect(() => { setMounted(true) }, [])
+
+  // If already logged in, redirect
+  useEffect(() => {
+    if (mounted && admin) router.replace('/dashboard')
+  }, [mounted, admin, router])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -21,11 +29,29 @@ export default function AdminLogin() {
       await login(email, password)
       router.push('/dashboard')
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { what?: string } } })?.response?.data?.what
-      setError(msg || 'Invalid credentials')
+      const e = err as { response?: { status?: number; data?: { what?: string; code?: number } }; message?: string }
+      const status = e?.response?.status
+      const what = e?.response?.data?.what
+      const code = e?.response?.data?.code
+      if (what) {
+        setError(`${what}${code ? ` (code ${code})` : ''}${status ? ` [HTTP ${status}]` : ''}`)
+      } else if (e?.message) {
+        setError(e.message)
+      } else {
+        setError('Login failed — check network or server')
+      }
     } finally {
       setLoading(false)
     }
+  }
+
+  if (!mounted) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(99,102,241,0.6)', borderTopColor: 'transparent', animation: 'spin 0.9s linear infinite' }} />
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    )
   }
 
   return (
@@ -34,7 +60,6 @@ export default function AdminLogin() {
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '1rem', position: 'relative', overflow: 'hidden',
     }}>
-      {/* Background */}
       <div style={{
         position: 'absolute', inset: 0, pointerEvents: 'none',
         background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.1) 0%, transparent 60%)',
@@ -119,9 +144,10 @@ export default function AdminLogin() {
                 background: 'rgba(239,68,68,0.1)',
                 border: '1px solid rgba(239,68,68,0.28)',
                 borderRadius: '0.625rem',
-                padding: '0.5rem 0.875rem',
+                padding: '0.625rem 0.875rem',
                 marginBottom: '1rem',
-                color: '#fca5a5', fontSize: '0.8rem', textAlign: 'center',
+                color: '#fca5a5', fontSize: '0.78rem',
+                wordBreak: 'break-word',
               }}>
                 {error}
               </div>
@@ -141,8 +167,14 @@ export default function AdminLogin() {
               Sign In to Admin
             </button>
           </form>
+
+          <p style={{ textAlign: 'center', fontSize: '0.7rem', color: 'rgba(255,255,255,0.18)', marginTop: '1rem' }}>
+            admin@example.org / 0YBoaT
+          </p>
         </div>
       </div>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   )
 }

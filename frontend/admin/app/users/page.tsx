@@ -23,6 +23,7 @@ const cardBase = {
 export default function UsersPage() {
   const { admin } = useAdminStore()
   const router = useRouter()
+  const [mounted, setMounted] = useState(false)
   const [clubs, setClubs] = useState<Club[]>([])
   const [cid, setCid] = useState(1)
   const [search, setSearch] = useState('')
@@ -34,14 +35,17 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
 
+  useEffect(() => { setMounted(true) }, [])
+
   useEffect(() => {
+    if (!mounted) return
     if (!admin) { router.replace('/login'); return }
     getClubs().then(r => {
       const list = r.data.list || []
       setClubs(list)
       if (list.length) setCid(list[0].cid)
     })
-  }, [admin, router])
+  }, [mounted, admin, router])
 
   const searchUser = async () => {
     if (!search.trim()) return
