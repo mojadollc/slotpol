@@ -26,6 +26,10 @@ const PROV_BADGE: Record<string, string> = {
 
 const GAME_ICONS = ['🎰', '💎', '🃏', '⭐', '🔥', '⚡', '🍀', '👑', '🎲', '💰', '🏆', '🎯', '🌟', '🍒', '🎪', '🦁', '🐉', '🌊', '🏺', '🎭']
 
+function toID(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9_/]/g, '')
+}
+
 export default function LobbyPage() {
   const { user } = useAuthStore()
   const router = useRouter()
@@ -72,7 +76,10 @@ export default function LobbyPage() {
 
   useEffect(() => { applyFilters(search, provider) }, [search, provider, applyFilters])
 
-  const openGame = (alias: string) => router.push(`/game?alias=${alias}`)
+  const openGame = (prov: string, name: string) => {
+    const alias = toID(prov) + '/' + toID(name)
+    router.push(`/game?alias=${encodeURIComponent(alias)}`)
+  }
 
   // Waiting for client mount (avoids SSR mismatch + ensures localStorage is ready)
   if (!mounted) {
@@ -208,7 +215,7 @@ export default function LobbyPage() {
             {filtered.map((game, i) => (
               <div
                 key={game.alias}
-                onClick={() => openGame(game.alias)}
+                onClick={() => openGame(game.prov, game.name)}
                 className="glass card-glow"
                 style={{
                   borderRadius: '1rem', padding: '1rem 0.875rem',
