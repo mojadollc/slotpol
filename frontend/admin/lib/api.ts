@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
+  baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -18,13 +18,14 @@ api.interceptors.response.use(
       const refresh = localStorage.getItem('admin_refresh')
       if (refresh) {
         try {
-          const { data } = await axios.post(`${api.defaults.baseURL}/token`, { refrsh: refresh })
+          const { data } = await axios.post('/api/token', { refrsh: refresh })
           localStorage.setItem('admin_token', data.access)
           localStorage.setItem('admin_refresh', data.refrsh)
           err.config.headers.Authorization = `Bearer ${data.access}`
           return api(err.config)
         } catch {
-          localStorage.clear()
+          localStorage.removeItem('admin_token')
+          localStorage.removeItem('admin_refresh')
           window.location.href = '/login'
         }
       }

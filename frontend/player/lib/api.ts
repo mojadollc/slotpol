@@ -1,7 +1,9 @@
 import axios from 'axios'
 
+// Use relative /api path — Next.js rewrites /api/* → backend
+// This avoids CORS issues and works in both dev and production
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
+  baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -18,13 +20,14 @@ api.interceptors.response.use(
       const refresh = localStorage.getItem('refresh_token')
       if (refresh) {
         try {
-          const { data } = await axios.post(`${api.defaults.baseURL}/token`, { refrsh: refresh })
+          const { data } = await axios.post('/api/token', { refrsh: refresh })
           localStorage.setItem('access_token', data.access)
           localStorage.setItem('refresh_token', data.refrsh)
           err.config.headers.Authorization = `Bearer ${data.access}`
           return api(err.config)
         } catch {
-          localStorage.clear()
+          localStorage.removeItem('access_token')
+          localStorage.removeItem('refresh_token')
           window.location.href = '/login'
         }
       }
