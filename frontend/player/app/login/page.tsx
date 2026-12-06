@@ -1,9 +1,8 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useAuthStore } from '@/store/auth'
-import { Eye, EyeOff, Loader2, Sparkles } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 export default function LoginPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -36,164 +35,189 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-
-      {/* Animated background orbs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute w-[600px] h-[600px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 70%)', top: '-20%', left: '-15%' }}
-          animate={{ scale: [1, 1.1, 1], opacity: [0.6, 1, 0.6] }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute w-[400px] h-[400px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(245,197,24,0.08) 0%, transparent 70%)', bottom: '-10%', right: '-10%' }}
-          animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0.9, 0.5] }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-        />
-        {/* Floating particles */}
-        {[...Array(8)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute w-1 h-1 rounded-full bg-yellow-400/30"
-            style={{ left: `${12 + i * 11}%`, top: `${15 + (i % 3) * 25}%` }}
-            animate={{ y: [-10, 10, -10], opacity: [0.2, 0.7, 0.2] }}
-            transition={{ duration: 3 + i * 0.5, repeat: Infinity, ease: 'easeInOut', delay: i * 0.3 }}
-          />
-        ))}
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '1rem',
+      position: 'relative',
+      overflow: 'hidden',
+    }}>
+      {/* Background orbs */}
+      <div style={{
+        position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden',
+      }}>
+        <div style={{
+          position: 'absolute', width: 700, height: 700, borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(124,58,237,0.13) 0%, transparent 70%)',
+          top: '-20%', left: '-15%',
+        }} />
+        <div style={{
+          position: 'absolute', width: 500, height: 500, borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(245,197,24,0.08) 0%, transparent 70%)',
+          bottom: '-15%', right: '-10%',
+        }} />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 32, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md relative z-10"
-      >
+      <div style={{ width: '100%', maxWidth: 420, position: 'relative', zIndex: 10 }}>
         {/* Logo */}
-        <motion.div
-          className="text-center mb-8"
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-        >
-          <motion.div
-            className="text-6xl mb-3 inline-block"
-            animate={{ rotateY: [0, 10, -10, 0] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            🎰
-          </motion.div>
-          <h1 className="text-5xl font-black gold-text tracking-widest mb-1">BEEGOO</h1>
-          <div className="flex items-center justify-center gap-2 text-gray-500 text-sm">
-            <Sparkles size={12} className="text-yellow-500/60" />
-            <span>353 Premium Casino Games</span>
-            <Sparkles size={12} className="text-yellow-500/60" />
-          </div>
-        </motion.div>
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div style={{ fontSize: '4rem', marginBottom: '0.5rem', display: 'block' }}>🎰</div>
+          <h1 className="gold-text" style={{
+            fontSize: '3rem', fontWeight: 900, letterSpacing: '0.12em',
+            marginBottom: '0.25rem', lineHeight: 1,
+          }}>
+            BEEGOO
+          </h1>
+          <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.8rem', marginTop: '0.4rem' }}>
+            353 Premium Casino Games
+          </p>
+        </div>
 
         {/* Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          className="glass rounded-3xl p-8 card-glow"
-        >
-          {/* Tabs */}
-          <div className="flex rounded-2xl bg-black/30 p-1 mb-7 border border-white/5">
+        <div className="glass" style={{
+          borderRadius: '1.5rem',
+          padding: '2rem',
+          boxShadow: '0 0 0 1px rgba(124,58,237,0.15), 0 24px 64px rgba(0,0,0,0.6)',
+        }}>
+          {/* Tab switcher */}
+          <div style={{
+            display: 'flex',
+            background: 'rgba(0,0,0,0.35)',
+            borderRadius: '0.875rem',
+            padding: '0.25rem',
+            marginBottom: '1.75rem',
+            border: '1px solid rgba(255,255,255,0.05)',
+          }}>
             {(['login', 'register'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => { setMode(tab); setError('') }}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all duration-250 capitalize ${
-                  mode === tab
-                    ? 'bg-gradient-to-r from-purple-700 to-purple-600 text-white shadow-lg shadow-purple-900/40'
-                    : 'text-gray-500 hover:text-gray-300'
-                }`}
+                style={{
+                  flex: 1,
+                  padding: '0.625rem',
+                  borderRadius: '0.625rem',
+                  fontSize: '0.875rem',
+                  fontWeight: 600,
+                  border: 'none',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  background: mode === tab
+                    ? 'linear-gradient(135deg, #7c3aed, #6d28d9)'
+                    : 'transparent',
+                  color: mode === tab ? 'white' : 'rgba(255,255,255,0.38)',
+                  boxShadow: mode === tab ? '0 4px 16px rgba(124,58,237,0.35)' : 'none',
+                }}
               >
                 {tab === 'login' ? 'Sign In' : 'Register'}
               </button>
             ))}
           </div>
 
-          <form onSubmit={submit} className="space-y-4">
-            <AnimatePresence>
-              {mode === 'register' && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  animate={{ opacity: 1, height: 'auto', marginBottom: 0 }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <input
-                    type="text"
-                    placeholder="Display Name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="input-casino w-full rounded-2xl px-4 py-3.5 text-sm"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
+          <form onSubmit={submit}>
+            {/* Name field (register only) */}
+            {mode === 'register' && (
+              <div style={{ marginBottom: '0.875rem' }}>
+                <input
+                  type="text"
+                  placeholder="Display Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="input-casino"
+                  style={{
+                    width: '100%', borderRadius: '0.875rem',
+                    padding: '0.875rem 1rem', fontSize: '0.875rem',
+                  }}
+                />
+              </div>
+            )}
 
-            <input
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="input-casino w-full rounded-2xl px-4 py-3.5 text-sm"
-            />
+            {/* Email */}
+            <div style={{ marginBottom: '0.875rem' }}>
+              <input
+                type="email"
+                placeholder="Email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="input-casino"
+                style={{
+                  width: '100%', borderRadius: '0.875rem',
+                  padding: '0.875rem 1rem', fontSize: '0.875rem',
+                }}
+              />
+            </div>
 
-            <div className="relative">
+            {/* Password */}
+            <div style={{ marginBottom: '1rem', position: 'relative' }}>
               <input
                 type={showPass ? 'text' : 'password'}
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="input-casino w-full rounded-2xl px-4 py-3.5 pr-12 text-sm"
+                className="input-casino"
+                style={{
+                  width: '100%', borderRadius: '0.875rem',
+                  padding: '0.875rem 3rem 0.875rem 1rem', fontSize: '0.875rem',
+                }}
               />
               <button
                 type="button"
                 onClick={() => setShowPass(!showPass)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                style={{
+                  position: 'absolute', right: '1rem', top: '50%',
+                  transform: 'translateY(-50%)', background: 'none', border: 'none',
+                  cursor: 'pointer', color: 'rgba(255,255,255,0.35)', padding: 0,
+                }}
               >
                 {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
 
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center gap-2 bg-red-950/50 border border-red-800/40 rounded-xl py-2.5 px-4"
-                >
-                  <span className="text-red-400 text-sm">{error}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {/* Error */}
+            {error && (
+              <div style={{
+                background: 'rgba(239,68,68,0.1)',
+                border: '1px solid rgba(239,68,68,0.3)',
+                borderRadius: '0.75rem',
+                padding: '0.625rem 1rem',
+                marginBottom: '1rem',
+                color: '#fca5a5',
+                fontSize: '0.8rem',
+                textAlign: 'center',
+              }}>
+                {error}
+              </div>
+            )}
 
-            <motion.button
+            {/* Submit */}
+            <button
               type="submit"
               disabled={loading}
-              whileTap={{ scale: 0.98 }}
-              className="btn-gold w-full py-4 rounded-2xl text-base font-black tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+              className="btn-gold"
+              style={{
+                width: '100%', padding: '1rem',
+                borderRadius: '0.875rem', fontSize: '1rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+              }}
             >
               {loading
                 ? <Loader2 size={20} className="animate-spin" />
                 : <span>{mode === 'login' ? '🎲 Play Now' : '🚀 Create Account'}</span>
               }
-            </motion.button>
+            </button>
           </form>
 
-          <p className="text-center text-xs text-gray-600 mt-5">
+          <p style={{
+            textAlign: 'center', fontSize: '0.7rem',
+            color: 'rgba(255,255,255,0.2)', marginTop: '1.25rem',
+          }}>
             By playing you agree to our terms of service
           </p>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
     </div>
   )
 }

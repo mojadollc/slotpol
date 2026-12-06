@@ -2,7 +2,6 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth'
-import { motion } from 'framer-motion'
 import { LogOut, Coins } from 'lucide-react'
 import { getWallet } from '@/lib/api'
 
@@ -30,56 +29,96 @@ export default function Navbar() {
   }
 
   return (
-    <motion.nav
-      initial={{ y: -64, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="navbar sticky top-0 z-50 px-4 py-3"
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+    <nav className="navbar" style={{
+      position: 'sticky', top: 0, zIndex: 50,
+      padding: '0.75rem 1.25rem',
+    }}>
+      <div style={{
+        maxWidth: 1280, margin: '0 auto',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      }}>
         {/* Logo */}
         <button
           onClick={() => router.push('/lobby')}
-          className="flex items-center gap-2.5 group"
+          style={{
+            display: 'flex', alignItems: 'center', gap: '0.625rem',
+            background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+          }}
         >
-          <span className="text-2xl group-hover:scale-110 transition-transform duration-200">🎰</span>
-          <span className="text-xl font-black gold-text tracking-widest">BEEGOO</span>
+          <span style={{ fontSize: '1.5rem' }}>🎰</span>
+          <span className="gold-text" style={{ fontSize: '1.25rem', fontWeight: 900, letterSpacing: '0.1em' }}>
+            BEEGOO
+          </span>
         </button>
 
         {/* Right side */}
-        <div className="flex items-center gap-2.5">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
           {/* Wallet */}
-          <motion.div
-            whileHover={{ scale: 1.02 }}
-            className="flex items-center gap-2 bg-black/40 border border-yellow-500/20 rounded-2xl px-4 py-2 backdrop-blur-sm"
-          >
-            <Coins size={15} className="text-yellow-400" />
-            <span className="text-yellow-400 font-bold text-sm tabular-nums">
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '0.5rem',
+            background: 'rgba(0,0,0,0.45)',
+            border: '1px solid rgba(245,197,24,0.22)',
+            borderRadius: '1rem',
+            padding: '0.5rem 0.875rem',
+          }}>
+            <Coins size={15} style={{ color: '#fbbf24' }} />
+            <span style={{ color: '#fbbf24', fontWeight: 700, fontSize: '0.875rem', fontVariantNumeric: 'tabular-nums' }}>
               {wallet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
-            <span className="text-gray-600 text-xs hidden sm:block">coins</span>
-          </motion.div>
+            <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.7rem' }}>coins</span>
+          </div>
 
           {/* Avatar */}
-          <div className="flex items-center gap-2 bg-black/40 border border-purple-900/30 rounded-2xl px-3 py-2 backdrop-blur-sm">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-xs font-bold text-white">
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '0.5rem',
+            background: 'rgba(0,0,0,0.45)',
+            border: '1px solid rgba(124,58,237,0.22)',
+            borderRadius: '1rem',
+            padding: '0.5rem 0.75rem',
+          }}>
+            <div style={{
+              width: 26, height: 26, borderRadius: '50%',
+              background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '0.7rem', fontWeight: 700, color: 'white',
+              flexShrink: 0,
+            }}>
               {user?.email?.[0]?.toUpperCase()}
             </div>
-            <span className="text-sm text-gray-300 hidden sm:block max-w-[110px] truncate">
+            <span style={{
+              fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)',
+              maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
               {user?.email}
             </span>
           </div>
 
           {/* Logout */}
-          <motion.button
-            whileTap={{ scale: 0.93 }}
+          <button
             onClick={handleLogout}
-            className="p-2.5 rounded-2xl bg-black/40 border border-red-900/25 text-red-500 hover:text-red-400 hover:border-red-600/40 transition-colors backdrop-blur-sm"
+            style={{
+              padding: '0.5rem 0.625rem',
+              borderRadius: '0.875rem',
+              background: 'rgba(0,0,0,0.45)',
+              border: '1px solid rgba(239,68,68,0.2)',
+              color: '#f87171',
+              cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(239,68,68,0.5)'
+              ;(e.currentTarget as HTMLButtonElement).style.color = '#fca5a5'
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(239,68,68,0.2)'
+              ;(e.currentTarget as HTMLButtonElement).style.color = '#f87171'
+            }}
           >
             <LogOut size={17} />
-          </motion.button>
+          </button>
         </div>
       </div>
-    </motion.nav>
+    </nav>
   )
 }

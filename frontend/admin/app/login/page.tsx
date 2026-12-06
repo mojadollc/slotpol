@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useAdminStore } from '@/store/auth'
 import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
 
@@ -30,85 +29,120 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="w-full max-w-sm"
-      >
-        <div className="text-center mb-8">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', delay: 0.1 }}
-            className="w-16 h-16 bg-indigo-600/20 border border-indigo-500/40 rounded-2xl flex items-center justify-center mx-auto mb-4"
-          >
-            <ShieldCheck size={32} className="text-indigo-400" />
-          </motion.div>
-          <h1 className="text-2xl font-black text-white">Admin Panel</h1>
-          <p className="text-gray-500 text-sm mt-1">slotadmojado.beegoo.app</p>
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: '1rem', position: 'relative', overflow: 'hidden',
+    }}>
+      {/* Background */}
+      <div style={{
+        position: 'absolute', inset: 0, pointerEvents: 'none',
+        background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,102,241,0.1) 0%, transparent 60%)',
+      }} />
+
+      <div style={{ width: '100%', maxWidth: 380, position: 'relative', zIndex: 10 }}>
+        {/* Logo */}
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div style={{
+            width: 64, height: 64,
+            background: 'rgba(99,102,241,0.15)',
+            border: '1px solid rgba(99,102,241,0.35)',
+            borderRadius: '1.25rem',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 1rem',
+          }}>
+            <ShieldCheck size={30} style={{ color: '#818cf8' }} />
+          </div>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'white', marginBottom: '0.25rem' }}>
+            Admin Panel
+          </h1>
+          <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.8rem' }}>
+            slotadmojado.beegoo.app
+          </p>
         </div>
 
-        <div className="bg-[#0f0f1a] rounded-2xl p-6 border border-indigo-900/30">
-          <form onSubmit={submit} className="space-y-4">
-            <div>
-              <label className="text-xs text-gray-400 mb-1 block">Email</label>
+        {/* Card */}
+        <div style={{
+          background: 'rgba(10,10,24,0.9)',
+          border: '1px solid rgba(99,102,241,0.18)',
+          borderRadius: '1.25rem',
+          padding: '1.75rem',
+          backdropFilter: 'blur(20px)',
+          boxShadow: '0 24px 64px rgba(0,0,0,0.55)',
+        }}>
+          <form onSubmit={submit}>
+            <div style={{ marginBottom: '1rem' }}>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'rgba(255,255,255,0.45)', marginBottom: '0.375rem' }}>
+                Email
+              </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                placeholder="admin@beegoo.app"
-                className="input-field w-full rounded-xl px-4 py-3 text-sm"
+                placeholder="admin@example.org"
+                className="input-field"
+                style={{ width: '100%', borderRadius: '0.75rem', padding: '0.75rem 1rem', fontSize: '0.875rem' }}
               />
             </div>
-            <div>
-              <label className="text-xs text-gray-400 mb-1 block">Password</label>
-              <div className="relative">
+
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'rgba(255,255,255,0.45)', marginBottom: '0.375rem' }}>
+                Password
+              </label>
+              <div style={{ position: 'relative' }}>
                 <input
                   type={showPass ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   placeholder="••••••••"
-                  className="input-field w-full rounded-xl px-4 py-3 pr-11 text-sm"
+                  className="input-field"
+                  style={{ width: '100%', borderRadius: '0.75rem', padding: '0.75rem 2.75rem 0.75rem 1rem', fontSize: '0.875rem' }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                  style={{
+                    position: 'absolute', right: '0.875rem', top: '50%',
+                    transform: 'translateY(-50%)', background: 'none', border: 'none',
+                    cursor: 'pointer', color: 'rgba(255,255,255,0.35)', padding: 0,
+                  }}
                 >
                   {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <AnimatePresence>
-              {error && (
-                <motion.p
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="text-red-400 text-xs text-center bg-red-900/20 rounded-lg py-2 px-3"
-                >
-                  {error}
-                </motion.p>
-              )}
-            </AnimatePresence>
+            {error && (
+              <div style={{
+                background: 'rgba(239,68,68,0.1)',
+                border: '1px solid rgba(239,68,68,0.28)',
+                borderRadius: '0.625rem',
+                padding: '0.5rem 0.875rem',
+                marginBottom: '1rem',
+                color: '#fca5a5', fontSize: '0.8rem', textAlign: 'center',
+              }}>
+                {error}
+              </div>
+            )}
 
-            <motion.button
+            <button
               type="submit"
               disabled={loading}
-              whileTap={{ scale: 0.97 }}
-              className="btn-primary w-full py-3 rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+              className="btn-primary"
+              style={{
+                width: '100%', padding: '0.875rem',
+                borderRadius: '0.75rem', fontSize: '0.9rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+              }}
             >
               {loading && <Loader2 size={16} className="animate-spin" />}
               Sign In to Admin
-            </motion.button>
+            </button>
           </form>
         </div>
-      </motion.div>
+      </div>
     </div>
   )
 }

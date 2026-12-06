@@ -1,19 +1,12 @@
 'use client'
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useAuthStore } from '@/store/auth'
 import { newGame, spin, doubleup, collect, setBet } from '@/lib/api'
 import Navbar from '@/components/Navbar'
 import { ArrowLeft, Zap, TrendingUp, DollarSign, RotateCcw } from 'lucide-react'
 
-interface Win {
-  line?: number
-  pay?: number
-  mult?: number
-  gain: number
-}
-
+interface Win { line?: number; pay?: number; mult?: number; gain: number }
 interface SpinResult {
   slid: number
   game: { reels?: number[][]; screen?: number[][]; gain: number; freespins?: number }
@@ -25,24 +18,31 @@ interface SpinResult {
 const SYMBOL_EMOJIS = ['🍒', '🍋', '🍊', '🍇', '⭐', '💎', '7️⃣', '🔔', '🃏', '👑', '🌟', '🎯', '🔥', '💰', '🏆']
 
 function ReelDisplay({ screen }: { screen: number[][] }) {
-  const rows = screen[0]?.length || 3
   const cols = screen.length || 5
   return (
-    <div
-      className="grid gap-1 p-3 bg-[#0a0a0f] rounded-xl border border-purple-900/40"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-    >
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: `repeat(${cols}, 1fr)`,
+      gap: '0.375rem',
+      padding: '0.75rem',
+      background: 'rgba(5,5,18,0.9)',
+      borderRadius: '0.875rem',
+      border: '1px solid rgba(124,58,237,0.22)',
+    }}>
       {screen.map((col, ci) =>
         col.map((sym, ri) => (
-          <motion.div
+          <div
             key={`${ci}-${ri}`}
-            initial={{ y: -20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: ci * 0.05 + ri * 0.02 }}
-            className="reel-cell rounded-lg flex items-center justify-center text-2xl md:text-3xl aspect-square"
+            className="reel-cell"
+            style={{
+              borderRadius: '0.5rem',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 'clamp(1.25rem, 3vw, 2rem)',
+              aspectRatio: '1',
+            }}
           >
             {SYMBOL_EMOJIS[sym % SYMBOL_EMOJIS.length]}
-          </motion.div>
+          </div>
         ))
       )}
     </div>
@@ -66,22 +66,16 @@ function GameContent() {
   useEffect(() => {
     if (!user || !alias) { router.replace('/lobby'); return }
     newGame(cid, user.uid, alias)
-      .then(({ data }) => {
-        setGid(data.gid)
-        setWallet(data.wallet)
-      })
+      .then(({ data }) => { setGid(data.gid); setWallet(data.wallet) })
       .catch(() => router.replace('/lobby'))
   }, [user, alias, cid, router, setWallet])
 
   const doSpin = async () => {
     if (!gid || spinning) return
-    setSpinning(true)
-    setError('')
+    setSpinning(true); setError('')
     try {
       const { data } = await spin(gid, bet)
-      setResult(data)
-      setWallet(data.wallet)
-      setSpins(s => s + 1)
+      setResult(data); setWallet(data.wallet); setSpins(s => s + 1)
       if (data.wins?.length) {
         const gain = data.wins.reduce((a: number, w: Win) => a + w.gain, 0)
         setTotalWon(t => t + gain)
@@ -89,9 +83,7 @@ function GameContent() {
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { what?: string } } })?.response?.data?.what
       setError(msg || 'Spin failed')
-    } finally {
-      setSpinning(false)
-    }
+    } finally { setSpinning(false) }
   }
 
   const doDoubleup = async () => {
@@ -115,128 +107,152 @@ function GameContent() {
   const currentGain = result?.game?.gain || 0
   const hasWin = currentGain > 0
 
+  const cardStyle = {
+    background: 'rgba(13,13,32,0.85)',
+    border: '1px solid rgba(124,58,237,0.18)',
+    borderRadius: '1rem',
+    backdropFilter: 'blur(16px)',
+  }
+
   return (
-    <div className="min-h-screen">
+    <div style={{ minHeight: '100vh' }}>
       <Navbar />
-      <div className="max-w-4xl mx-auto px-4 py-6">
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: '1.5rem 1.25rem' }}>
+
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <motion.button
-            whileTap={{ scale: 0.95 }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+          <button
             onClick={() => router.push('/lobby')}
-            className="p-2 rounded-xl bg-[#13131f] border border-purple-900/30 text-gray-400 hover:text-white transition-colors"
+            style={{
+              ...cardStyle,
+              padding: '0.5rem', display: 'flex', alignItems: 'center',
+              justifyContent: 'center', cursor: 'pointer', color: 'rgba(255,255,255,0.6)',
+              border: '1px solid rgba(124,58,237,0.22)',
+            }}
           >
             <ArrowLeft size={20} />
-          </motion.button>
+          </button>
           <div>
-            <h1 className="text-xl font-bold text-white capitalize">{alias.replace(/\//g, ' › ')}</h1>
-            <p className="text-xs text-gray-500">Game ID: {gid || '...'}</p>
+            <h1 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'white', textTransform: 'capitalize' }}>
+              {alias.replace(/\//g, ' › ')}
+            </h1>
+            <p style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.3)' }}>Game ID: {gid || '...'}</p>
           </div>
         </div>
 
-        {/* Stats bar */}
-        <div className="grid grid-cols-3 gap-3 mb-4">
+        {/* Stats */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
           {[
-            { label: 'Wallet', value: wallet.toFixed(2), icon: <DollarSign size={14} />, color: 'text-yellow-400' },
-            { label: 'Total Won', value: totalWon.toFixed(2), icon: <TrendingUp size={14} />, color: 'text-green-400' },
-            { label: 'Spins', value: spins, icon: <RotateCcw size={14} />, color: 'text-purple-400' },
+            { label: 'Wallet', value: wallet.toFixed(2), icon: <DollarSign size={13} />, color: '#fbbf24' },
+            { label: 'Total Won', value: totalWon.toFixed(2), icon: <TrendingUp size={13} />, color: '#4ade80' },
+            { label: 'Spins', value: spins, icon: <RotateCcw size={13} />, color: '#a78bfa' },
           ].map(({ label, value, icon, color }) => (
-            <div key={label} className="bg-[#13131f] rounded-xl p-3 border border-purple-900/20 text-center">
-              <div className={`flex items-center justify-center gap-1 ${color} text-xs mb-1`}>
+            <div key={label} style={{ ...cardStyle, padding: '0.75rem', textAlign: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', color, fontSize: '0.7rem', marginBottom: '0.25rem' }}>
                 {icon} {label}
               </div>
-              <div className="text-white font-bold text-sm">{value}</div>
+              <div style={{ color: 'white', fontWeight: 700, fontSize: '0.9rem' }}>{value}</div>
             </div>
           ))}
         </div>
 
         {/* Reel area */}
-        <div className="bg-[#13131f] rounded-2xl p-4 border border-purple-900/30 mb-4 min-h-[200px] flex items-center justify-center">
+        <div style={{
+          ...cardStyle,
+          padding: '1rem',
+          marginBottom: '1rem',
+          minHeight: 200,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
           {!gid ? (
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              className="w-10 h-10 border-4 border-purple-500 border-t-transparent rounded-full"
-            />
+            <div style={{
+              width: 40, height: 40, borderRadius: '50%',
+              border: '3px solid rgba(124,58,237,0.8)',
+              borderTopColor: 'transparent',
+              animation: 'spin 0.9s linear infinite',
+            }} />
           ) : screen ? (
-            <div className="w-full">
+            <div style={{ width: '100%' }}>
               <ReelDisplay screen={screen} />
-              <AnimatePresence>
-                {result?.wins && result.wins.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="mt-3 space-y-1"
-                  >
-                    {result.wins.map((w, i) => (
-                      <motion.div
-                        key={i}
-                        initial={{ x: -20, opacity: 0 }}
-                        animate={{ x: 0, opacity: 1 }}
-                        transition={{ delay: i * 0.1 }}
-                        className="flex justify-between items-center bg-yellow-900/20 border border-yellow-700/30 rounded-lg px-3 py-1.5 text-sm"
-                      >
-                        <span className="text-gray-400">
-                          {w.line !== undefined ? `Line ${w.line}` : 'Win'}
-                          {w.mult && w.mult > 1 ? ` ×${w.mult}` : ''}
-                        </span>
-                        <span className="text-yellow-400 font-bold">+{w.gain.toFixed(2)}</span>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {result?.wins && result.wins.length > 0 && (
+                <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                  {result.wins.map((w, i) => (
+                    <div key={i} style={{
+                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                      background: 'rgba(245,197,24,0.08)',
+                      border: '1px solid rgba(245,197,24,0.2)',
+                      borderRadius: '0.625rem',
+                      padding: '0.5rem 0.875rem',
+                      fontSize: '0.8rem',
+                    }}>
+                      <span style={{ color: 'rgba(255,255,255,0.5)' }}>
+                        {w.line !== undefined ? `Line ${w.line}` : 'Win'}
+                        {w.mult && w.mult > 1 ? ` ×${w.mult}` : ''}
+                      </span>
+                      <span style={{ color: '#fbbf24', fontWeight: 700 }}>+{w.gain.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
-            <div className="text-center text-gray-500">
-              <div className="text-5xl mb-3">🎰</div>
-              <p>Press SPIN to play!</p>
+            <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.3)' }}>
+              <div style={{ fontSize: '3.5rem', marginBottom: '0.75rem' }}>🎰</div>
+              <p style={{ fontSize: '0.9rem' }}>Press SPIN to play!</p>
             </div>
           )}
         </div>
 
-        {/* Jackpot fund */}
+        {/* Jackpot */}
         {result?.jpfund && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="bg-gradient-to-r from-yellow-900/30 to-orange-900/30 border border-yellow-700/40 rounded-xl px-4 py-2 mb-4 flex items-center justify-between"
-          >
-            <span className="text-yellow-400 text-sm font-semibold">🏆 Jackpot Fund</span>
-            <span className="text-yellow-300 font-bold">{result.jpfund.toFixed(2)}</span>
-          </motion.div>
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(245,197,24,0.1), rgba(251,146,60,0.1))',
+            border: '1px solid rgba(245,197,24,0.28)',
+            borderRadius: '0.875rem',
+            padding: '0.625rem 1rem',
+            marginBottom: '1rem',
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          }}>
+            <span style={{ color: '#fbbf24', fontSize: '0.85rem', fontWeight: 600 }}>🏆 Jackpot Fund</span>
+            <span style={{ color: '#fde68a', fontWeight: 700 }}>{result.jpfund.toFixed(2)}</span>
+          </div>
         )}
 
         {/* Error */}
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="bg-red-900/20 border border-red-700/40 rounded-xl px-4 py-2 mb-4 text-red-400 text-sm text-center"
-            >
-              {error}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {error && (
+          <div style={{
+            background: 'rgba(239,68,68,0.1)',
+            border: '1px solid rgba(239,68,68,0.28)',
+            borderRadius: '0.875rem',
+            padding: '0.625rem 1rem',
+            marginBottom: '1rem',
+            color: '#fca5a5', fontSize: '0.85rem', textAlign: 'center',
+          }}>
+            {error}
+          </div>
+        )}
 
         {/* Controls */}
-        <div className="bg-[#13131f] rounded-2xl p-4 border border-purple-900/30">
+        <div style={{ ...cardStyle, padding: '1rem' }}>
           {/* Bet selector */}
-          <div className="flex items-center gap-3 mb-4">
-            <span className="text-gray-400 text-sm w-8">Bet</span>
-            <div className="flex gap-2 flex-wrap">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', minWidth: 28 }}>Bet</span>
+            <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
               {[0.1, 0.5, 1, 2, 5, 10, 25, 50].map(b => (
                 <button
                   key={b}
                   onClick={() => { setBetVal(b); if (gid) setBet(gid, b) }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                    bet === b
-                      ? 'bg-yellow-500 border-yellow-400 text-black'
-                      : 'bg-[#0a0a0f] border-purple-900/30 text-gray-400 hover:border-purple-500 hover:text-white'
-                  }`}
+                  style={{
+                    padding: '0.375rem 0.75rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    background: bet === b ? '#f5c518' : 'rgba(5,5,18,0.9)',
+                    border: bet === b ? '1px solid #fbbf24' : '1px solid rgba(124,58,237,0.22)',
+                    color: bet === b ? '#0a0a0f' : 'rgba(255,255,255,0.5)',
+                  }}
                 >
                   {b}
                 </button>
@@ -245,63 +261,82 @@ function GameContent() {
           </div>
 
           {/* Action buttons */}
-          <div className="flex gap-3">
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
             {hasWin && (
               <>
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  whileTap={{ scale: 0.95 }}
+                <button
                   onClick={doDoubleup}
-                  className="btn-purple flex-1 py-3 rounded-xl flex items-center justify-center gap-2 text-sm"
+                  className="btn-purple"
+                  style={{
+                    flex: 1, padding: '0.875rem',
+                    borderRadius: '0.875rem',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                    fontSize: '0.875rem',
+                  }}
                 >
                   <TrendingUp size={16} /> Double Up
-                </motion.button>
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  whileTap={{ scale: 0.95 }}
+                </button>
+                <button
                   onClick={doCollect}
-                  className="flex-1 py-3 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                  style={{
+                    flex: 1, padding: '0.875rem',
+                    borderRadius: '0.875rem',
+                    background: 'linear-gradient(135deg, #16a34a, #22c55e)',
+                    border: 'none', cursor: 'pointer',
+                    color: 'white', fontWeight: 700, fontSize: '0.875rem',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                    boxShadow: '0 4px 16px rgba(34,197,94,0.3)',
+                  }}
                 >
                   <DollarSign size={16} /> Collect {currentGain.toFixed(2)}
-                </motion.button>
+                </button>
               </>
             )}
-            <motion.button
-              whileTap={{ scale: 0.95 }}
+            <button
               onClick={doSpin}
               disabled={spinning || !gid}
-              className={`spin-btn ${hasWin ? 'flex-shrink-0 w-16 h-14' : 'flex-1 py-4'} rounded-xl text-black font-black text-lg flex items-center justify-center gap-2`}
+              className="spin-btn"
+              style={{
+                flex: hasWin ? '0 0 auto' : 1,
+                width: hasWin ? 60 : 'auto',
+                padding: hasWin ? '0' : '1rem',
+                height: hasWin ? 52 : 'auto',
+                borderRadius: '0.875rem',
+                fontSize: '1.1rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+              }}
             >
               {spinning ? (
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 0.5, repeat: Infinity, ease: 'linear' }}
-                >
-                  <Zap size={22} />
-                </motion.div>
+                <div style={{
+                  width: 22, height: 22, borderRadius: '50%',
+                  border: '2.5px solid rgba(0,0,0,0.5)',
+                  borderTopColor: '#0a0a0f',
+                  animation: 'spin 0.5s linear infinite',
+                }} />
               ) : (
                 <>
                   <Zap size={20} />
-                  {!hasWin && 'SPIN'}
+                  {!hasWin && <span style={{ fontWeight: 900, letterSpacing: '0.05em' }}>SPIN</span>}
                 </>
               )}
-            </motion.button>
+            </button>
           </div>
 
-          {/* Free spins indicator */}
+          {/* Free spins */}
           {result?.game?.freespins !== undefined && result.game.freespins > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="mt-3 text-center text-purple-400 text-sm font-semibold"
-            >
+            <div style={{
+              marginTop: '0.875rem', textAlign: 'center',
+              color: '#a78bfa', fontSize: '0.85rem', fontWeight: 600,
+            }}>
               ✨ {result.game.freespins} Free Spins remaining
-            </motion.div>
+            </div>
           )}
         </div>
       </div>
+
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
     </div>
   )
 }
@@ -309,12 +344,16 @@ function GameContent() {
 export default function GamePage() {
   return (
     <Suspense fallback={
-      <div className="flex items-center justify-center min-h-screen">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className="w-12 h-12 border-4 border-yellow-400 border-t-transparent rounded-full"
-        />
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh',
+      }}>
+        <div style={{
+          width: 48, height: 48, borderRadius: '50%',
+          border: '4px solid rgba(245,197,24,0.8)',
+          borderTopColor: 'transparent',
+          animation: 'spin 1s linear infinite',
+        }} />
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     }>
       <GameContent />
