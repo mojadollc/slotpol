@@ -65,9 +65,14 @@ function GameContent() {
 
   useEffect(() => {
     if (!user || !alias) { router.replace('/lobby'); return }
+    console.log('[GAME] newGame params:', { cid, uid: user.uid, alias })
     newGame(cid, user.uid, alias)
-      .then(({ data }) => { setGid(data.gid); setWallet(data.wallet) })
-      .catch(() => router.replace('/lobby'))
+      .then(({ data }) => { console.log('[GAME] newGame success:', data); setGid(data.gid); setWallet(data.wallet) })
+      .catch((err) => { 
+        console.error('[GAME] newGame error:', err?.response?.data || err.message)
+        alert('Failed to start game: ' + (err?.response?.data?.what || err.message))
+        router.replace('/lobby')
+      })
   }, [user, alias, cid, router, setWallet])
 
   const doSpin = async () => {
