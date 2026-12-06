@@ -56,6 +56,11 @@ export const collect = (gid: number) => api.post('/slot/collect', { gid })
 export const setBet = (gid: number, bet: number) =>
   api.post('/slot/bet/set', { gid, bet })
 
+export const kenoSpin = (gid: number, bet?: number, sel?: number[]) =>
+  api.post('/keno/spin', { gid, ...(bet && { bet }), ...(sel && sel.length > 0 && { sel }) })
+export const kenoBetSet = (gid: number, bet: number) =>
+  api.post('/keno/bet/set', { gid, bet })
+
 export const getWallet = (cid: number, uid: number) =>
   api.post('/prop/wallet/get', { cid, uid })
 export const getClubs = () => api.post('/club/list', {})

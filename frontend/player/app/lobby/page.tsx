@@ -13,6 +13,7 @@ interface GameInfo {
   reels: number
   rows: number
   lines?: number
+  gt?: number
 }
 
 const PROVIDERS = ['All', 'AGT', 'Aristocrat', 'BetSoft', 'CT Interactive', 'IGT', 'Megajack', 'NetEnt', 'Novomatic', "Play'n GO", 'Playtech', 'Slotopol']
@@ -80,9 +81,9 @@ export default function LobbyPage() {
 
   useEffect(() => { applyFilters(search, provider) }, [search, provider, applyFilters])
 
-  const openGame = (prov: string, name: string) => {
-    const alias = toID(prov) + '/' + toID(name)
-    router.push(`/game?alias=${encodeURIComponent(alias)}`)
+  const openGame = (game: GameInfo) => {
+    const alias = toID(game.prov) + '/' + toID(game.name)
+    router.push(`/game?alias=${encodeURIComponent(alias)}&gt=${game.gt ?? 1}`)
   }
 
   // Waiting for client mount (avoids SSR mismatch + ensures localStorage is ready)
@@ -219,7 +220,7 @@ export default function LobbyPage() {
             {filtered.map((game, i) => (
               <div
                 key={game.alias}
-                onClick={() => openGame(game.prov, game.name)}
+                onClick={() => openGame(game)}
                 className="glass card-glow"
                 style={{
                   borderRadius: '1rem', padding: '1rem 0.875rem',
