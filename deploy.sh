@@ -49,7 +49,6 @@ PORT_BACKEND=$(find_free_port 8080)
 PORT_PLAYER=$(find_free_port 3000)
 PORT_ADMIN=$(find_free_port $((PORT_PLAYER+1)))
 
-# Make sure admin port doesn't clash with player
 while [[ "$PORT_ADMIN" == "$PORT_PLAYER" ]]; do
     PORT_ADMIN=$((PORT_ADMIN+1))
 done
@@ -59,17 +58,21 @@ log "Player   → port $PORT_PLAYER"
 log "Admin    → port $PORT_ADMIN"
 
 # =============================================================================
-#  STEP 1 — CONFIGURATION (edit these before running)
+#  STEP 1 — CONFIGURATION
 # =============================================================================
 header "STEP 1 — Configuration"
+
+# ── Repo ──────────────────────────────────────────────────────────────────────
+REPO="https://github.com/mojadollc/slotpol.git"
 
 # ── Domains ──────────────────────────────────────────────────────────────────
 DOMAIN_PLAYER="play.beegoo.app"
 DOMAIN_ADMIN="slotadmojado.beegoo.app"
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-DIR_BACKEND="/var/www/slotopol-server"
-DIR_FRONTEND="/var/www/casino-frontend"
+DIR_REPO="/var/www/slotpol"
+DIR_BACKEND="/var/www/slotpol/server"
+DIR_FRONTEND="/var/www/slotpol/frontend"
 
 # ── PostgreSQL ────────────────────────────────────────────────────────────────
 PG_USER="slotadmin"
@@ -83,6 +86,7 @@ JWT_REFRESH_KEY="$(openssl rand -hex 32)"
 # ── Go version ────────────────────────────────────────────────────────────────
 GO_VERSION="1.23.0"
 
+info "Repo     : $REPO"
 info "Domains  : player=$DOMAIN_PLAYER  admin=$DOMAIN_ADMIN"
 info "Backend  : $DIR_BACKEND"
 info "Frontend : $DIR_FRONTEND"
@@ -131,7 +135,6 @@ else
     tar -C /usr/local -xzf /tmp/go.tar.gz
     rm /tmp/go.tar.gz
     export PATH=$PATH:/usr/local/go/bin
-    # Persist for all users
     echo 'export PATH=$PATH:/usr/local/go/bin' > /etc/profile.d/golang.sh
     log "Go installed: $(go version)"
 fi
@@ -139,13 +142,27 @@ fi
 export PATH=$PATH:/usr/local/go/bin
 
 # =============================================================================
-#  STEP 5 — POSTGRESQL
+#  STEP 5 — CLONE REPO
 # =============================================================================
-header "STEP 5 — PostgreSQL setup"
+header "STEP 5 — Clone repository"
+
+if [[ -d "$DIR_REPO/.git" ]]; then
+    info "Repo already exists — pulling latest..."
+    git -C "$DIR_REPO" pull
+    log "Repo updated"
+else
+    info "Cloning $REPO ..."
+    git clone "$REPO" "$DIR_REPO"
+    log "Repo cloned to $DIR_REPO"
+fi
+
+# =============================================================================
+#  STEP 6 — POSTGRESQL
+# =============================================================================
+header "STEP 6 — PostgreSQL setup"
 
 systemctl enable postgresql --now
 
-# Create user and DB (skip if already exists)
 sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='${PG_USER}'" | grep -q 1 && {
     warn "PostgreSQL user '${PG_USER}' already exists — skipping creation"
 } || {
@@ -162,19 +179,9 @@ sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='${PG_DB}'" |
 }
 
 # =============================================================================
-#  STEP 6 — GO BACKEND
+#  STEP 7 — GO BACKEND
 # =============================================================================
-header "STEP 6 — Deploy Go backend"
-
-mkdir -p "$DIR_BACKEND"
-
-if [[ -d "$DIR_BACKEND/.git" ]]; then
-    info "Repo exists — pulling latest..."
-    git -C "$DIR_BACKEND" pull
-else
-    info "Cloning slotopol/server..."
-    git clone https://github.com/slotopol/server.git "$DIR_BACKEND"
-fi
+header "STEP 7 — Build & deploy Go backend"
 
 cd "$DIR_BACKEND"
 info "Downloading Go modules..."
@@ -227,12 +234,10 @@ YAML
 log "slot-config.yaml written"
 
 # ── Seed database ─────────────────────────────────────────────────────────────
-info "Seeding database..."
-# Start server briefly to auto-create tables, then stop it
+info "Seeding database (starting server briefly to create tables)..."
 timeout 5 "$DIR_BACKEND/slot_server" web || true
 sleep 2
 
-# Check if club table is empty before seeding
 ROW_COUNT=$(sudo -u postgres psql -d "$PG_DB" -tc "SELECT COUNT(*) FROM club;" 2>/dev/null | tr -d ' ' || echo "0")
 if [[ "$ROW_COUNT" == "0" ]]; then
     sudo -u postgres psql -d "$PG_DB" -f "$DIR_BACKEND/appdata/slot-dbinit.sql"
@@ -269,40 +274,23 @@ systemctl is-active --quiet slotopol && log "Backend service running on port $PO
     || error "Backend service failed to start — check: journalctl -u slotopol -n 50"
 
 # =============================================================================
-#  STEP 7 — PLAYER FRONTEND
+#  STEP 8 — PLAYER FRONTEND
 # =============================================================================
-header "STEP 7 — Deploy Player frontend (port $PORT_PLAYER)"
+header "STEP 8 — Deploy Player frontend (port $PORT_PLAYER)"
 
-mkdir -p "$DIR_FRONTEND/player"
-
-# Copy from local source (script is run from project root on VPS after upload)
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FRONTEND_SRC="$SCRIPT_DIR/frontend"
-
-if [[ -d "$FRONTEND_SRC/player" ]]; then
-    info "Copying player frontend from $FRONTEND_SRC/player..."
-    rsync -a --exclude='.next' --exclude='node_modules' \
-        "$FRONTEND_SRC/player/" "$DIR_FRONTEND/player/"
-else
-    warn "Frontend source not found at $FRONTEND_SRC/player"
-    warn "Make sure you uploaded the project to the VPS first."
-    warn "Skipping frontend deploy — re-run after uploading."
-fi
-
-if [[ -d "$DIR_FRONTEND/player" ]]; then
-    cat > "$DIR_FRONTEND/player/.env.local" <<ENV
+cat > "$DIR_FRONTEND/player/.env.local" <<ENV
 NEXT_PUBLIC_API_URL=https://${DOMAIN_PLAYER}/api
 BACKEND_URL=http://localhost:${PORT_BACKEND}
 ENV
 
-    cd "$DIR_FRONTEND/player"
-    npm install --silent
-    npm run build
-    cp -r .next/static .next/standalone/.next/static
-    cp -r public .next/standalone/public
-    log "Player frontend built"
+cd "$DIR_FRONTEND/player"
+npm install --silent
+npm run build
+cp -r .next/static .next/standalone/.next/static
+cp -r public .next/standalone/public
+log "Player frontend built"
 
-    cat > /etc/systemd/system/casino-player.service <<SERVICE
+cat > /etc/systemd/system/casino-player.service <<SERVICE
 [Unit]
 Description=BeeGoo Casino Player Frontend
 After=network.target
@@ -322,42 +310,32 @@ Environment=HOSTNAME=0.0.0.0
 WantedBy=multi-user.target
 SERVICE
 
-    chown -R www-data:www-data "$DIR_FRONTEND/player"
-    systemctl daemon-reload
-    systemctl enable casino-player
-    systemctl restart casino-player
-    sleep 2
-    systemctl is-active --quiet casino-player && log "Player frontend running on port $PORT_PLAYER" \
-        || error "Player frontend failed — check: journalctl -u casino-player -n 50"
-fi
+chown -R www-data:www-data "$DIR_FRONTEND/player"
+systemctl daemon-reload
+systemctl enable casino-player
+systemctl restart casino-player
+sleep 2
+systemctl is-active --quiet casino-player && log "Player frontend running on port $PORT_PLAYER" \
+    || error "Player frontend failed — check: journalctl -u casino-player -n 50"
 
 # =============================================================================
-#  STEP 8 — ADMIN FRONTEND
+#  STEP 9 — ADMIN FRONTEND
 # =============================================================================
-header "STEP 8 — Deploy Admin frontend (port $PORT_ADMIN)"
+header "STEP 9 — Deploy Admin frontend (port $PORT_ADMIN)"
 
-mkdir -p "$DIR_FRONTEND/admin"
-
-if [[ -d "$FRONTEND_SRC/admin" ]]; then
-    info "Copying admin frontend from $FRONTEND_SRC/admin..."
-    rsync -a --exclude='.next' --exclude='node_modules' \
-        "$FRONTEND_SRC/admin/" "$DIR_FRONTEND/admin/"
-fi
-
-if [[ -d "$DIR_FRONTEND/admin" ]]; then
-    cat > "$DIR_FRONTEND/admin/.env.local" <<ENV
+cat > "$DIR_FRONTEND/admin/.env.local" <<ENV
 NEXT_PUBLIC_API_URL=https://${DOMAIN_PLAYER}/api
 BACKEND_URL=http://localhost:${PORT_BACKEND}
 ENV
 
-    cd "$DIR_FRONTEND/admin"
-    npm install --silent
-    npm run build
-    cp -r .next/static .next/standalone/.next/static
-    cp -r public .next/standalone/public
-    log "Admin frontend built"
+cd "$DIR_FRONTEND/admin"
+npm install --silent
+npm run build
+cp -r .next/static .next/standalone/.next/static
+cp -r public .next/standalone/public
+log "Admin frontend built"
 
-    cat > /etc/systemd/system/casino-admin.service <<SERVICE
+cat > /etc/systemd/system/casino-admin.service <<SERVICE
 [Unit]
 Description=BeeGoo Casino Admin Frontend
 After=network.target
@@ -377,19 +355,18 @@ Environment=HOSTNAME=0.0.0.0
 WantedBy=multi-user.target
 SERVICE
 
-    chown -R www-data:www-data "$DIR_FRONTEND/admin"
-    systemctl daemon-reload
-    systemctl enable casino-admin
-    systemctl restart casino-admin
-    sleep 2
-    systemctl is-active --quiet casino-admin && log "Admin frontend running on port $PORT_ADMIN" \
-        || error "Admin frontend failed — check: journalctl -u casino-admin -n 50"
-fi
+chown -R www-data:www-data "$DIR_FRONTEND/admin"
+systemctl daemon-reload
+systemctl enable casino-admin
+systemctl restart casino-admin
+sleep 2
+systemctl is-active --quiet casino-admin && log "Admin frontend running on port $PORT_ADMIN" \
+    || error "Admin frontend failed — check: journalctl -u casino-admin -n 50"
 
 # =============================================================================
-#  STEP 9 — NGINX
+#  STEP 10 — NGINX
 # =============================================================================
-header "STEP 9 — Nginx configuration"
+header "STEP 10 — Nginx configuration"
 
 cat > /etc/nginx/sites-available/beegoo <<NGINX
 # ─── Player: ${DOMAIN_PLAYER} ───────────────────────────────────────────────
@@ -447,19 +424,16 @@ server {
 }
 NGINX
 
-# Enable site
 ln -sf /etc/nginx/sites-available/beegoo /etc/nginx/sites-enabled/beegoo
-
-# Remove default site if it exists
 [[ -f /etc/nginx/sites-enabled/default ]] && rm /etc/nginx/sites-enabled/default
 
 nginx -t && systemctl reload nginx && log "Nginx configured and reloaded" \
     || error "Nginx config test failed — check: nginx -t"
 
 # =============================================================================
-#  STEP 10 — SSL (Let's Encrypt)
+#  STEP 11 — SSL (Let's Encrypt)
 # =============================================================================
-header "STEP 10 — SSL certificates"
+header "STEP 11 — SSL certificates"
 
 if ! command -v certbot &>/dev/null; then
     apt-get install -y -qq certbot python3-certbot-nginx
@@ -476,9 +450,9 @@ certbot --nginx \
     || warn "SSL failed — make sure DNS for both domains points to this server's IP first"
 
 # =============================================================================
-#  STEP 11 — FIREWALL
+#  STEP 12 — FIREWALL
 # =============================================================================
-header "STEP 11 — Firewall (ufw)"
+header "STEP 12 — Firewall (ufw)"
 
 ufw --force reset &>/dev/null
 ufw default deny incoming
@@ -489,9 +463,9 @@ ufw --force enable
 log "Firewall enabled"
 
 # =============================================================================
-#  STEP 12 — SAVE CREDENTIALS
+#  STEP 13 — SAVE CREDENTIALS
 # =============================================================================
-header "STEP 12 — Saving credentials"
+header "STEP 13 — Saving credentials"
 
 CREDS_FILE="/root/casino-credentials.txt"
 cat > "$CREDS_FILE" <<CREDS
@@ -499,6 +473,10 @@ cat > "$CREDS_FILE" <<CREDS
   BeeGoo Casino — Deployment Credentials
   Generated: $(date)
 ==============================================
+
+REPO
+----
+$REPO
 
 PORTS ASSIGNED
 --------------
@@ -540,16 +518,18 @@ sudo journalctl -u slotopol -f
 sudo journalctl -u casino-player -f
 sudo journalctl -u casino-admin -f
 
-REDEPLOY COMMANDS
------------------
+REDEPLOY (after git push from local)
+-------------------------------------
+cd $DIR_REPO && git pull
+
+# Rebuild backend:
+cd $DIR_BACKEND && go build -o slot_server ./main.go && sudo systemctl restart slotopol
+
 # Rebuild player frontend:
 cd $DIR_FRONTEND/player && npm run build && cp -r .next/static .next/standalone/.next/static && sudo systemctl restart casino-player
 
 # Rebuild admin frontend:
 cd $DIR_FRONTEND/admin && npm run build && cp -r .next/static .next/standalone/.next/static && sudo systemctl restart casino-admin
-
-# Rebuild backend:
-cd $DIR_BACKEND && go build -o slot_server ./main.go && sudo systemctl restart slotopol
 ==============================================
 CREDS
 
