@@ -44,7 +44,7 @@ export default function UsersPage() {
       const list = r.data.list || []
       setClubs(list)
       if (list.length) setCid(list[0].cid)
-    })
+    }).catch(() => {})
   }, [mounted, admin, router])
 
   const searchUser = async () => {

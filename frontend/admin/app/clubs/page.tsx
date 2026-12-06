@@ -36,7 +36,7 @@ export default function ClubsPage() {
   useEffect(() => {
     if (!mounted) return
     if (!admin) { router.replace('/login'); return }
-    getClubs().then(r => { setClubs(r.data.list || []); setLoading(false) })
+    getClubs().then(r => { setClubs(r.data.list || []); setLoading(false) }).catch(() => { setLoading(false) })
   }, [mounted, admin, router])
 
   const selectClub = async (cid: number) => {

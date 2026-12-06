@@ -39,12 +39,12 @@ export default function Dashboard() {
     if (!mounted) return
     if (!admin) { router.replace('/login'); return }
     Promise.all([
-      getServInfo().then(r => setServ(r.data)),
-      getMemUsage().then(r => setMem(r.data)),
-      getDiskUsage().then(r => setDisk(r.data)),
-      getGameList().then(r => setGameCount(r.data.list?.length || 0)),
-      getClubs().then(r => setClubCount(r.data.list?.length || 0)),
-    ]).catch(() => {})
+      getServInfo().then(r => setServ(r.data)).catch(() => {}),
+      getMemUsage().then(r => setMem(r.data)).catch(() => {}),
+      getDiskUsage().then(r => setDisk(r.data)).catch(() => {}),
+      getGameList().then(r => setGameCount(r.data.list?.length || 0)).catch(() => {}),
+      getClubs().then(r => setClubCount(r.data.list?.length || 0)).catch(() => {}),
+    ])
   }, [mounted, admin, router])
 
   const diskPct = disk ? Math.round(disk.usage * 100) : 0
