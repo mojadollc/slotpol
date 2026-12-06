@@ -35,7 +35,7 @@ find_free_port() {
     local start=$1
     local port=$start
     while ss -tlnp | grep -q ":${port} "; do
-        warn "Port $port is in use — trying $((port+1))"
+        echo -e "${YELLOW}[!]${NC} Port $port is in use — trying $((port+1))" >&2
         port=$((port+1))
     done
     echo $port
