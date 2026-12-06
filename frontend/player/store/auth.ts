@@ -32,8 +32,12 @@ export const useAuthStore = create<AuthStore>()(
         set({ user: { uid: data.uid, email: data.email, sid: data.sid } })
       },
       register: async (email, password, name) => {
-        const { data } = await apiSignup(email, password, name)
-        set({ user: { uid: data.uid, email: data.email, sid: 0 } })
+        await apiSignup(email, password, name)
+        // auto-login after register to get a proper session with sid
+        const { data } = await apiSignin(email, password)
+        localStorage.setItem('access_token', data.access)
+        localStorage.setItem('refresh_token', data.refrsh)
+        set({ user: { uid: data.uid, email: data.email, sid: data.sid } })
       },
       logout: async () => {
         try { await apiSignout() } catch {}

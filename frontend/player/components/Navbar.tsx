@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/auth'
 import { motion } from 'framer-motion'
-import { LogOut, Wallet, ChevronDown } from 'lucide-react'
+import { LogOut, Coins } from 'lucide-react'
 import { getWallet } from '@/lib/api'
 
 export default function Navbar() {
@@ -31,44 +31,52 @@ export default function Navbar() {
 
   return (
     <motion.nav
-      initial={{ y: -60, opacity: 0 }}
+      initial={{ y: -64, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="sticky top-0 z-50 bg-[#0d0d1a]/90 backdrop-blur-xl border-b border-purple-900/30 px-4 py-3"
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      className="navbar sticky top-0 z-50 px-4 py-3"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <button onClick={() => router.push('/lobby')} className="flex items-center gap-2">
-          <span className="text-2xl">🎰</span>
-          <span className="text-xl font-black gold-text tracking-wider">BEEGOO</span>
+        {/* Logo */}
+        <button
+          onClick={() => router.push('/lobby')}
+          className="flex items-center gap-2.5 group"
+        >
+          <span className="text-2xl group-hover:scale-110 transition-transform duration-200">🎰</span>
+          <span className="text-xl font-black gold-text tracking-widest">BEEGOO</span>
         </button>
 
-        <div className="flex items-center gap-3">
+        {/* Right side */}
+        <div className="flex items-center gap-2.5">
+          {/* Wallet */}
           <motion.div
             whileHover={{ scale: 1.02 }}
-            className="flex items-center gap-2 bg-[#13131f] border border-yellow-500/30 rounded-xl px-4 py-2"
+            className="flex items-center gap-2 bg-black/40 border border-yellow-500/20 rounded-2xl px-4 py-2 backdrop-blur-sm"
           >
-            <Wallet size={16} className="text-yellow-400" />
-            <span className="text-yellow-400 font-bold text-sm">
+            <Coins size={15} className="text-yellow-400" />
+            <span className="text-yellow-400 font-bold text-sm tabular-nums">
               {wallet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
-            <span className="text-gray-500 text-xs">coins</span>
+            <span className="text-gray-600 text-xs hidden sm:block">coins</span>
           </motion.div>
 
-          <div className="flex items-center gap-2 bg-[#13131f] border border-purple-900/30 rounded-xl px-3 py-2">
-            <div className="w-7 h-7 rounded-full bg-purple-700 flex items-center justify-center text-xs font-bold">
+          {/* Avatar */}
+          <div className="flex items-center gap-2 bg-black/40 border border-purple-900/30 rounded-2xl px-3 py-2 backdrop-blur-sm">
+            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-xs font-bold text-white">
               {user?.email?.[0]?.toUpperCase()}
             </div>
-            <span className="text-sm text-gray-300 hidden sm:block max-w-[120px] truncate">
+            <span className="text-sm text-gray-300 hidden sm:block max-w-[110px] truncate">
               {user?.email}
             </span>
-            <ChevronDown size={14} className="text-gray-500" />
           </div>
 
+          {/* Logout */}
           <motion.button
-            whileTap={{ scale: 0.95 }}
+            whileTap={{ scale: 0.93 }}
             onClick={handleLogout}
-            className="p-2 rounded-xl bg-[#13131f] border border-red-900/30 text-red-400 hover:text-red-300 hover:border-red-500/50 transition-colors"
+            className="p-2.5 rounded-2xl bg-black/40 border border-red-900/25 text-red-500 hover:text-red-400 hover:border-red-600/40 transition-colors backdrop-blur-sm"
           >
-            <LogOut size={18} />
+            <LogOut size={17} />
           </motion.button>
         </div>
       </div>
