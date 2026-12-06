@@ -6,10 +6,10 @@ import { newGame, spin, doubleup, collect, setBet } from '@/lib/api'
 import Navbar from '@/components/Navbar'
 import { ArrowLeft, Zap, TrendingUp, DollarSign, RotateCcw } from 'lucide-react'
 
-interface Win { line?: number; pay?: number; mult?: number; gain: number }
+interface Win { pay: number; mp: number; sym?: number; num?: number; li?: number; fs?: number }
 interface SpinResult {
   slid: number
-  game: { reels?: number[][]; screen?: number[][]; gain: number; freespins?: number }
+  game: { reels?: number[][]; screen?: number[][]; gain?: number; fsr?: number; fsn?: number }
   wins: Win[]
   wallet: number
   jpfund?: number
@@ -81,10 +81,8 @@ function GameContent() {
     try {
       const { data } = await spin(gid, bet)
       setResult(data); setWallet(data.wallet); setSpins(s => s + 1)
-      if (data.wins?.length) {
-        const gain = data.wins.reduce((a: number, w: Win) => a + w.gain, 0)
-        setTotalWon(t => t + gain)
-      }
+      const gain = data.game?.gain ?? 0
+      if (gain > 0) setTotalWon(t => t + gain)
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { what?: string } } })?.response?.data?.what
       setError(msg || 'Spin failed')
@@ -109,7 +107,7 @@ function GameContent() {
   }
 
   const screen = result?.game?.reels || result?.game?.screen
-  const currentGain = result?.game?.gain || 0
+  const currentGain = result?.game?.gain ?? 0
   const hasWin = currentGain > 0
 
   const cardStyle = {
@@ -191,10 +189,10 @@ function GameContent() {
                       fontSize: '0.8rem',
                     }}>
                       <span style={{ color: 'rgba(255,255,255,0.5)' }}>
-                        {w.line !== undefined ? `Line ${w.line}` : 'Win'}
-                        {w.mult && w.mult > 1 ? ` ×${w.mult}` : ''}
+                        {w.li ? `Line ${w.li}` : 'Win'}
+                        {w.mp && w.mp > 1 ? ` ×${w.mp}` : ''}
                       </span>
-                      <span style={{ color: '#fbbf24', fontWeight: 700 }}>+{w.gain.toFixed(2)}</span>
+                      <span style={{ color: '#fbbf24', fontWeight: 700 }}>+{(w.pay * w.mp).toFixed(2)}</span>
                     </div>
                   ))}
                 </div>
@@ -328,12 +326,12 @@ function GameContent() {
           </div>
 
           {/* Free spins */}
-          {result?.game?.freespins !== undefined && result.game.freespins > 0 && (
+          {result?.game?.fsr !== undefined && result.game.fsr > 0 && (
             <div style={{
               marginTop: '0.875rem', textAlign: 'center',
               color: '#a78bfa', fontSize: '0.85rem', fontWeight: 600,
             }}>
-              ✨ {result.game.freespins} Free Spins remaining
+              ✨ {result.game.fsr} Free Spins remaining
             </div>
           )}
         </div>
