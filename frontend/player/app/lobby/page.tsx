@@ -30,6 +30,10 @@ function toID(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9_/]/g, '')
 }
 
+function gameImagePath(prov: string, name: string): string {
+  return `/games/${toID(prov)}/${toID(name)}.jpg`
+}
+
 export default function LobbyPage() {
   const { user } = useAuthStore()
   const router = useRouter()
@@ -233,8 +237,21 @@ export default function LobbyPage() {
                   </div>
                 )}
 
-                <div style={{ fontSize: '2.25rem', textAlign: 'center', marginBottom: '0.625rem' }}>
-                  {GAME_ICONS[i % GAME_ICONS.length]}
+                <div style={{ width: '100%', aspectRatio: '4/3', marginBottom: '0.625rem', borderRadius: '0.5rem', overflow: 'hidden', background: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <img
+                    src={gameImagePath(game.prov, game.name)}
+                    alt={game.name}
+                    onError={(e) => {
+                      const t = e.currentTarget
+                      t.style.display = 'none'
+                      const fb = t.nextElementSibling as HTMLElement
+                      if (fb) fb.style.display = 'flex'
+                    }}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                  <div style={{ display: 'none', fontSize: '2.25rem', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
+                    {GAME_ICONS[i % GAME_ICONS.length]}
+                  </div>
                 </div>
 
                 <h3 style={{
