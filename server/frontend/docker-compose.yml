@@ -1,0 +1,25 @@
+services:
+
+  player:
+    build:
+      context: ./player
+      dockerfile: Dockerfile
+    container_name: slotpol-player
+    ports:
+      - "3010:3010"
+    environment:
+      - NEXT_PUBLIC_API_URL=https://slot.beegoo.app
+      - NODE_ENV=production
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: ./admin
+      dockerfile: Dockerfile
+    container_name: slotpol-admin
+    ports:
+      - "3011:3011"
+    environment:
+      - NEXT_PUBLIC_API_URL=https://slot.beegoo.app
+      - NODE_ENV=production
+    restart: unless-stopped

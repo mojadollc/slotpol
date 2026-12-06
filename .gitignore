@@ -1,0 +1,17 @@
+# Node
+node_modules/
+.next/
+*.zip
+
+# Go build output
+slot_server
+slot_debug
+*.exe
+
+# Env files with secrets
+.env.local
+.env.production
+
+# OS
+.DS_Store
+Thumbs.db
